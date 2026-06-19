@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>進階電池續航計算器</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root {
+  --bg: #0b0f1a;
+  --s1: #111827;
+  --s2: #1c2333;
+  --s3: #242f45;
+  --border: #2a3655;
+  --border2: #374265;
+  --cyan: #38bdf8;
+  --amber: #fbbf24;
+  --violet: #a78bfa;
+  --green: #34d399;
+  --red: #f87171;
+  --orange: #fb923c;
+  --text: #e2e8f0;
+  --dim: #8899bb;
+  --dimmer: #445577;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Inter', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  font-size: 14px;
+}
+
+/* ── TABS ── */
+.tabs {
+  display: flex;
+  background: var(--s1);
+  border-bottom: 1px solid var(--border);
+  padding: 0 1rem;
+  overflow-x: auto;
+  gap: 0.25rem;
+}
+
+.tab {
+  padding: 0.75rem 1rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--dim);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: all 0.15s;
+  letter-spacing: 0.03em;
+}
+
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+
+/* ── LAYOUT ── */
+.page { display: none; padding: 1.25rem; max-width: 900px; margin: 0 auto; }
+.page.active { display: block; }
+
+/* ── SECTION HEADERS ── */
+.sec-title {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sec-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── GRID INPUTS ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.25rem; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; margin-bottom: 1.25rem; }
+.grid-1 { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin-bottom: 1.25rem; }
+
+@media (max-width: 560px) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 380px) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+}
+
+/* ── INPUT CARD ── */
+.inp-card {
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  transition: border-color 0.2s;
+}
+
+.inp-card:focus-within { border-color: var(--border2); }
+
+.inp-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--dim);
+  letter-spacing: 0.04em;
+  margin-bottom: 0.45rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.inp-unit {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--dimmer);
+  font-weight: 400;
+}
+
+.inp-field {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.inp-field input[type="number"] {
+  background: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 0.35rem 0.5rem;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.inp-field input[type="number"]:focus { border-color: var(--cyan); }
+
+.inp-field input[type="range"] {
+  width: 100%;
+  -webkit-appearance: none;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--border);
+  outline: none;
+  cursor: pointer;
+  margin-top: 0.5rem;
+}
+
+.inp-field input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 5px rgba(56,189,248,0.5);
+  cursor: pointer;
+}
+
+.has-slider { flex-direction: column; align-items: stretch; }
+
+/* ── BATTERY TYPE PILLS ── */
+.pill-row {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.pill {
+  padding: 0.3rem 0.75rem;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--dim);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: var(--sans);
+}
+
+.pill.active { border-color: var(--amber); background: rgba(251,191,36,0.12); color: var(--amber); }
+.pill:not(.active):hover { border-color: var(--border2); color: var(--text); }
+
+/* ── BANK CONFIG ── */
+.bank-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.bank-row label { font-size: 0.75rem; color: var(--dim); font-weight: 500; }
+
+.bank-row input[type="number"] {
+  background: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.3rem 0.5rem;
+  width: 60px;
+  outline: none;
+  text-align: center;
+}
+
+.bank-row input[type="number"]:focus { border-color: var(--cyan); }
+.bank-info { font-family: var(--mono); font-size: 0.75rem; color: var(--cyan); margin-left: auto; }
+
+/* ── RESULT PANEL ── */
+.result-panel {
+  background: linear-gradient(160deg, #0d1a2e 0%, #16123a 100%);
+  border: 1px solid var(--violet);
+  border-radius: 14px;
+  padding: 1.5rem;
+  margin-bottom: 1.25rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.result-panel::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -60px;
+  width: 180px; height: 180px;
+  background: radial-gradient(circle, rgba(167,139,250,0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.result-hero {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.result-big {
+  font-family: var(--mono);
+  font-size: 3.5rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.result-unit { font-size: 1rem; color: var(--dim); }
+
+.result-sub {
+  font-size: 0.82rem;
+  color: var(--dim);
+  margin-bottom: 1rem;
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+}
+
+@media (max-width: 500px) { .result-grid { grid-template-columns: 1fr 1fr; } }
+
+.result-cell {
+  background: rgba(255,255,255,0.04);
+  border-radius: 8px;
+  padding: 0.65rem 0.75rem;
+}
+
+.rc-label { font-size: 0.65rem; color: var(--dimmer); margin-bottom: 0.25rem; letter-spacing: 0.04em; }
+.rc-val { font-family: var(--mono); font-size: 0.92rem; font-weight: 600; color: var(--green); }
+.rc-val.amber { color: var(--amber); }
+.rc-val.red { color: var(--red); }
+.rc-val.cyan { color: var(--cyan); }
+.rc-val.violet { color: var(--violet); }
+
+/* ── DECAY CHART ── */
+.chart-wrap {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.chart-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--dim);
+  margin-bottom: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+canvas#decay-chart {
+  width: 100% !important;
+  height: 180px !important;
+  display: block;
+}
+
+/* ── RADIO MODES ── */
+.mode-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+
+.mode-card {
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.85rem 0.75rem;
+  text-align: center;
+}
+
+.mode-card-icon { font-size: 1.3rem; margin-bottom: 0.3rem; }
+.mode-card-name { font-size: 0.72rem; font-weight: 600; color: var(--dim); margin-bottom: 0.5rem; }
+
+.mode-card input[type="number"] {
+  background: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 0.3rem;
+  width: 100%;
+  outline: none;
+  text-align: center;
+  margin-bottom: 0.3rem;
+}
+
+.mode-card input[type="number"]:focus { border-color: var(--cyan); }
+.mode-card-unit { font-size: 0.65rem; color: var(--dimmer); }
+
+.ratio-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.ratio-label { font-size: 0.75rem; color: var(--dim); width: 70px; flex-shrink: 0; }
+
+.ratio-row input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--border);
+  outline: none;
+  cursor: pointer;
+}
+
+.ratio-row input[type="range"].rx::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 13px; height: 13px;
+  border-radius: 50%; background: var(--green); cursor: pointer;
+}
+.ratio-row input[type="range"].tx::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 13px; height: 13px;
+  border-radius: 50%; background: var(--red); cursor: pointer;
+}
+.ratio-row input[type="range"].sb::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 13px; height: 13px;
+  border-radius: 50%; background: var(--amber); cursor: pointer;
+}
+
+.ratio-val { font-family: var(--mono); font-size: 0.8rem; font-weight: 600; width: 36px; text-align: right; flex-shrink: 0; }
+.ratio-warn { font-size: 0.68rem; color: var(--red); text-align: center; margin-bottom: 0.75rem; display: none; }
+
+/* ── SOC GAUGE ── */
+.soc-wrap {
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.soc-label { font-size: 0.68rem; color: var(--dim); margin-bottom: 0.4rem; }
+
+.soc-bar-bg {
+  height: 12px;
+  background: var(--s3);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.soc-bar-fill {
+  height: 100%;
+  border-radius: 6px;
+  transition: width 0.4s, background 0.3s;
+}
+
+.soc-pct { font-family: var(--mono); font-size: 0.8rem; color: var(--green); margin-top: 0.3rem; }
+
+/* ── WARNING BOX ── */
+.warn-box {
+  background: rgba(248,113,113,0.08);
+  border: 1px solid rgba(248,113,113,0.3);
+  border-radius: 8px;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.75rem;
+  color: var(--red);
+  margin-bottom: 0.75rem;
+  display: none;
+}
+
+/* ── FORMULA STRIP ── */
+.formula-strip {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.65rem 1rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--dim);
+  margin-bottom: 1.25rem;
+  line-height: 1.8;
+}
+
+.fv { color: var(--cyan); }
+.fr { color: var(--amber); font-weight: 600; }
+
+/* top bar */
+.topbar {
+  background: var(--s1);
+  border-bottom: 1px solid var(--border);
+  padding: 0.85rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar h1 { font-size: 0.95rem; font-weight: 700; letter-spacing: -0.01em; }
+.topbar .sub { font-size: 0.68rem; color: var(--dim); margin-top: 0.1rem; }
+
+.mode-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 20px;
+  background: rgba(56,189,248,0.12);
+  color: var(--cyan);
+  border: 1px solid rgba(56,189,248,0.25);
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>⚡ 進階電池續航計算器</h1>
+    <div class="sub">支援無線電・多電池組・電量衰減曲線</div>
+  </div>
+  <div class="mode-badge" id="mode-badge">一般模式</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('general', this)">🔋 一般模式</div>
+  <div class="tab" onclick="switchTab('radio', this)">📡 無線電模式</div>
+  <div class="tab" onclick="switchTab('bank', this)">🔌 電池組配置</div>
+  <div class="tab" onclick="switchTab('chart', this)">📊 電量曲線</div>
+</div>
+
+<!-- ══════════════════ TAB: GENERAL ══════════════════ -->
+<div class="page active" id="tab-general">
+
+  <div class="sec-title">電池規格</div>
+
+  <div class="pill-row" id="batt-pills">
+    <button class="pill active" onclick="applyBattType('agm',this)">AGM 鉛酸</button>
+    <button class="pill" onclick="applyBattType('lfp',this)">鋰鐵 LFP</button>
+    <button class="pill" onclick="applyBattType('li',this)">鋰電 Li-ion</button>
+    <button class="pill" onclick="applyBattType('car',this)">汽車電瓶</button>
+    <button class="pill" onclick="applyBattType('custom',this)">自訂</button>
+  </div>
+
+  <div class="grid-3">
+    <div class="inp-card">
+      <div class="inp-label">電池電壓 <span class="inp-unit">V</span></div>
+      <div class="inp-field"><input type="number" id="batt-v" value="12" step="0.1" min="1" oninput="calc()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">電池容量 <span class="inp-unit">Ah</span></div>
+      <div class="inp-field"><input type="number" id="batt-ah" value="100" step="1" min="0.1" oninput="calc()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">可放電比例 DOD <span class="inp-unit">%</span></div>
+      <div class="inp-field has-slider">
+        <input type="number" id="dod" value="50" step="1" min="1" max="100" oninput="syncS('dod-s',this.value);calc()">
+        <input type="range" id="dod-s" min="1" max="100" value="50" oninput="syncN('dod',this.value);calc()">
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-title">效率與損耗</div>
+
+  <div class="grid-2">
+    <div class="inp-card">
+      <div class="inp-label">逆變器效率 <span class="inp-unit">%</span></div>
+      <div class="inp-field has-slider">
+        <input type="number" id="inv-eff" value="90" step="1" min="1" max="100" oninput="syncS('inv-eff-s',this.value);calc()">
+        <input type="range" id="inv-eff-s" min="50" max="100" value="90" oninput="syncN('inv-eff',this.value);calc()">
+      </div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">電源供應器效率 <span class="inp-unit">%</span></div>
+      <div class="inp-field has-slider">
+        <input type="number" id="psu-eff" value="85" step="1" min="1" max="100" oninput="syncS('psu-eff-s',this.value);calc()">
+        <input type="range" id="psu-eff-s" min="50" max="100" value="85" oninput="syncN('psu-eff',this.value);calc()">
+      </div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">逆變器自耗 <span class="inp-unit">W</span></div>
+      <div class="inp-field"><input type="number" id="inv-self" value="5" step="0.5" min="0" oninput="calc()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">電源供應器自耗 <span class="inp-unit">W</span></div>
+      <div class="inp-field"><input type="number" id="psu-self" value="3" step="0.5" min="0" oninput="calc()"></div>
+    </div>
+  </div>
+
+  <div class="sec-title">負載設定</div>
+
+  <div class="grid-2">
+    <div class="inp-card">
+      <div class="inp-label">輸出電壓 <span class="inp-unit">V</span></div>
+      <div class="inp-field"><input type="number" id="out-v" value="5" step="0.1" min="0.1" oninput="calc()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">待機電流 <span class="inp-unit">A</span></div>
+      <div class="inp-field"><input type="number" id="sb-i" value="0.1" step="0.01" min="0" oninput="calc()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">使用電流 <span class="inp-unit">A</span></div>
+      <div class="inp-field"><input type="number" id="use-i" value="1.5" step="0.1" min="0" oninput="calc()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">輸出電壓（使用時）<span class="inp-unit">V</span></div>
+      <div class="inp-field"><input type="number" id="out-v2" value="5" step="0.1" min="0.1" oninput="calc()"></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="inp-card">
+      <div class="inp-label">待機比例 <span class="inp-unit">%</span></div>
+      <div class="inp-field has-slider">
+        <input type="number" id="sb-ratio" value="70" step="1" min="0" max="100" oninput="clampRatio('sb');calc()">
+        <input type="range" id="sb-ratio-s" min="0" max="100" value="70" oninput="syncN('sb-ratio',this.value);clampRatio('sb');calc()">
+      </div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">使用比例 <span class="inp-unit">%</span></div>
+      <div class="inp-field has-slider">
+        <input type="number" id="use-ratio" value="30" step="1" min="0" max="100" oninput="clampRatio('use');calc()">
+        <input type="range" id="use-ratio-s" min="0" max="100" value="30" oninput="syncN('use-ratio',this.value);clampRatio('use');calc()">
+      </div>
+    </div>
+  </div>
+  <div class="warn-box" id="ratio-warn">⚠ 待機 + 使用比例合計超過 100%，請調整</div>
+
+  <!-- FORMULA -->
+  <div class="formula-strip">
+    平均電流 = <fv class="fv">待機電流</fv> × <fv class="fv">待機%</fv> + <fv class="fv">使用電流</fv> × <fv class="fv">使用%</fv><br>
+    平均負載功率 = <fv class="fv">平均電流</fv> × <fv class="fv">輸出電壓</fv><br>
+    可用能量 = <fv class="fv">電壓</fv> × <fv class="fv">容量(Ah)</fv> × <fv class="fv">DOD%</fv><br>
+    總消耗功率 = (平均負載功率 ÷ <fv class="fv">PSU效率</fv>) ÷ <fv class="fv">逆變器效率</fv> + <fv class="fv">自耗合計</fv><br>
+    續航時間 = <fr class="fr">可用能量</fr> ÷ <fr class="fr">總消耗功率</fr>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result-panel">
+    <div style="font-size:0.68rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--violet);margin-bottom:0.4rem">預估續航時間</div>
+    <div class="result-hero">
+      <div class="result-big" id="r-time">—</div>
+      <div class="result-unit">小時</div>
+    </div>
+    <div class="result-sub" id="r-hm">—</div>
+    <div class="result-grid">
+      <div class="result-cell">
+        <div class="rc-label">平均電流</div>
+        <div class="rc-val cyan" id="r-avg-i">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="rc-label">平均負載功率</div>
+        <div class="rc-val cyan" id="r-avg-p">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="rc-label">可用能量</div>
+        <div class="rc-val green" id="r-usable">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="rc-label">總消耗功率</div>
+        <div class="rc-val amber" id="r-total-p">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="rc-label">效率損耗</div>
+        <div class="rc-val red" id="r-loss">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="rc-label">電池總能量</div>
+        <div class="rc-val violet" id="r-total-wh">—</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /tab-general -->
+
+<!-- ══════════════════ TAB: RADIO ══════════════════ -->
+<div class="page" id="tab-radio">
+
+  <div class="sec-title">電台模式電流設定</div>
+
+  <div class="mode-cards">
+    <div class="mode-card">
+      <div class="mode-card-icon">🔇</div>
+      <div class="mode-card-name">待機電流</div>
+      <input type="number" id="r-sb-i" value="0.5" step="0.1" min="0" oninput="calcRadio()">
+      <div class="mode-card-unit">A</div>
+    </div>
+    <div class="mode-card">
+      <div class="mode-card-icon">📻</div>
+      <div class="mode-card-name">接收電流</div>
+      <input type="number" id="r-rx-i" value="1.5" step="0.1" min="0" oninput="calcRadio()">
+      <div class="mode-card-unit">A</div>
+    </div>
+    <div class="mode-card">
+      <div class="mode-card-icon">📡</div>
+      <div class="mode-card-name">發射電流</div>
+      <input type="number" id="r-tx-i" value="10" step="0.5" min="0" oninput="calcRadio()">
+      <div class="mode-card-unit">A</div>
+    </div>
+  </div>
+
+  <div class="sec-title">快速輸入發射功率（自動換算電流）</div>
+  <div class="grid-3" style="margin-bottom:0.5rem">
+    <div class="inp-card">
+      <div class="inp-label">發射功率 <span class="inp-unit">W</span></div>
+      <div class="inp-field"><input type="number" id="r-tx-w" value="50" step="5" min="1" oninput="txWtoI()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">PA 效率 <span class="inp-unit">%</span></div>
+      <div class="inp-field"><input type="number" id="r-pa-eff" value="60" step="5" min="10" max="100" oninput="txWtoI()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">電台電壓 <span class="inp-unit">V</span></div>
+      <div class="inp-field"><input type="number" id="r-volt" value="13.8" step="0.1" min="1" oninput="txWtoI()"></div>
+    </div>
+  </div>
+  <div style="font-size:0.72rem;color:var(--dim);margin-bottom:1.25rem;padding-left:0.25rem">⬆ 更改後自動填入「發射電流」</div>
+
+  <div class="sec-title">模式時間比例（合計需 = 100%）</div>
+
+  <div class="ratio-row">
+    <span class="ratio-label">🔇 待機</span>
+    <input type="range" class="sb" id="r-sb-r-s" min="0" max="100" value="40" oninput="syncN('r-sb-r',this.value);autoRadioRatio('sb');calcRadio()">
+    <span class="ratio-val" id="r-sb-r-lbl" style="color:var(--amber)">40%</span>
+    <input type="number" id="r-sb-r" value="40" min="0" max="100" style="width:55px;background:var(--s3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:0.8rem;padding:0.25rem;outline:none;text-align:center;" oninput="syncS('r-sb-r-s',this.value);autoRadioRatio('sb');calcRadio()">
+  </div>
+  <div class="ratio-row">
+    <span class="ratio-label">📻 接收</span>
+    <input type="range" class="rx" id="r-rx-r-s" min="0" max="100" value="50" oninput="syncN('r-rx-r',this.value);autoRadioRatio('rx');calcRadio()">
+    <span class="ratio-val" id="r-rx-r-lbl" style="color:var(--green)">50%</span>
+    <input type="number" id="r-rx-r" value="50" min="0" max="100" style="width:55px;background:var(--s3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:0.8rem;padding:0.25rem;outline:none;text-align:center;" oninput="syncS('r-rx-r-s',this.value);autoRadioRatio('rx');calcRadio()">
+  </div>
+  <div class="ratio-row">
+    <span class="ratio-label">📡 發射</span>
+    <input type="range" class="tx" id="r-tx-r-s" min="0" max="100" value="10" oninput="syncN('r-tx-r',this.value);autoRadioRatio('tx');calcRadio()">
+    <span class="ratio-val" id="r-tx-r-lbl" style="color:var(--red)">10%</span>
+    <input type="number" id="r-tx-r" value="10" min="0" max="100" style="width:55px;background:var(--s3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:0.8rem;padding:0.25rem;outline:none;text-align:center;" oninput="syncS('r-tx-r-s',this.value);autoRadioRatio('tx');calcRadio()">
+  </div>
+  <div class="ratio-warn" id="radio-ratio-warn">⚠ 三種模式比例合計不等於 100%</div>
+
+  <!-- RESULT RADIO -->
+  <div class="result-panel">
+    <div style="font-size:0.68rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--violet);margin-bottom:0.4rem">無線電續航時間</div>
+    <div class="result-hero">
+      <div class="result-big" id="rr-time">—</div>
+      <div class="result-unit">小時</div>
+    </div>
+    <div class="result-sub" id="rr-hm">—</div>
+    <div class="result-grid">
+      <div class="result-cell">
+        <div class="rc-label">加權平均電流</div>
+        <div class="rc-val cyan" id="rr-avg-i">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="rc-label">平均功率消耗</div>
+        <div class="rc-val cyan" id="rr-avg-p">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="rc-label">可用能量</div>
+        <div class="rc-val green" id="rr-usable">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOC remaining -->
+  <div class="sec-title">剩餘電量查詢</div>
+  <div class="grid-2">
+    <div class="inp-card">
+      <div class="inp-label">目前已用時間 <span class="inp-unit">小時</span></div>
+      <div class="inp-field"><input type="number" id="rr-elapsed" value="0" step="0.5" min="0" oninput="calcRadio()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">預計再使用 <span class="inp-unit">小時</span></div>
+      <div class="inp-field"><input type="number" id="rr-future" value="2" step="0.5" min="0" oninput="calcRadio()"></div>
+    </div>
+  </div>
+  <div class="soc-wrap">
+    <div class="soc-label">目前剩餘電量（SOC）</div>
+    <div class="soc-bar-bg"><div class="soc-bar-fill" id="soc-bar" style="width:100%;background:var(--green)"></div></div>
+    <div class="soc-pct" id="soc-pct">—</div>
+  </div>
+  <div class="soc-wrap">
+    <div class="soc-label">再使用 <span id="rr-future-lbl">—</span>h 後剩餘</div>
+    <div class="soc-bar-bg"><div class="soc-bar-fill" id="soc-bar2" style="width:100%;background:var(--green)"></div></div>
+    <div class="soc-pct" id="soc-pct2">—</div>
+  </div>
+
+</div><!-- /tab-radio -->
+
+<!-- ══════════════════ TAB: BANK ══════════════════ -->
+<div class="page" id="tab-bank">
+
+  <div class="sec-title">電池組串並聯設定</div>
+
+  <div class="bank-row">
+    <label>串聯顆數（提高電壓）</label>
+    <input type="number" id="bank-s" value="1" min="1" max="20" oninput="calcBank()">
+    <label>並聯顆數（提高容量）</label>
+    <input type="number" id="bank-p" value="1" min="1" max="20" oninput="calcBank()">
+    <div class="bank-info" id="bank-info">—</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="inp-card">
+      <div class="inp-label">單顆電壓 <span class="inp-unit">V</span></div>
+      <div class="inp-field"><input type="number" id="bank-v" value="12" step="0.1" min="1" oninput="calcBank()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">單顆容量 <span class="inp-unit">Ah</span></div>
+      <div class="inp-field"><input type="number" id="bank-ah" value="100" step="1" min="1" oninput="calcBank()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">DOD <span class="inp-unit">%</span></div>
+      <div class="inp-field"><input type="number" id="bank-dod" value="50" step="1" min="1" max="100" oninput="calcBank()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">系統負載 <span class="inp-unit">W</span></div>
+      <div class="inp-field"><input type="number" id="bank-load" value="100" step="10" min="1" oninput="calcBank()"></div>
+    </div>
+  </div>
+
+  <div class="result-panel">
+    <div style="font-size:0.68rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--violet);margin-bottom:0.75rem">電池組規格</div>
+    <div class="result-grid">
+      <div class="result-cell">
+        <div class="rc-label">組合電壓</div>
+        <div class="rc-val amber" id="bk-v">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="rc-label">組合容量</div>
+        <div class="rc-val cyan" id="bk-ah">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="rc-label">總電池數</div>
+        <div class="rc-val" id="bk-cnt">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="rc-label">可用能量</div>
+        <div class="rc-val green" id="bk-wh">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="rc-label">系統電流</div>
+        <div class="rc-val cyan" id="bk-sys-i">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="rc-label">預估續航</div>
+        <div class="rc-val violet" id="bk-time">—</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /tab-bank -->
+
+<!-- ══════════════════ TAB: CHART ══════════════════ -->
+<div class="page" id="tab-chart">
+
+  <div class="sec-title">電量衰減曲線</div>
+
+  <div class="grid-3" style="margin-bottom:1rem">
+    <div class="inp-card">
+      <div class="inp-label">電池電壓 <span class="inp-unit">V</span></div>
+      <div class="inp-field"><input type="number" id="ch-v" value="12" step="0.1" min="1" oninput="drawChart()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">容量 <span class="inp-unit">Ah</span></div>
+      <div class="inp-field"><input type="number" id="ch-ah" value="100" step="1" min="1" oninput="drawChart()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">DOD <span class="inp-unit">%</span></div>
+      <div class="inp-field"><input type="number" id="ch-dod" value="50" step="1" min="1" max="100" oninput="drawChart()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">總消耗功率 <span class="inp-unit">W</span></div>
+      <div class="inp-field"><input type="number" id="ch-p" value="20" step="1" min="0.1" oninput="drawChart()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">警告線 <span class="inp-unit">%</span></div>
+      <div class="inp-field"><input type="number" id="ch-warn" value="30" step="5" min="5" max="80" oninput="drawChart()"></div>
+    </div>
+    <div class="inp-card">
+      <div class="inp-label">危急線 <span class="inp-unit">%</span></div>
+      <div class="inp-field"><input type="number" id="ch-crit" value="10" step="5" min="5" max="80" oninput="drawChart()"></div>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">電量 SOC (%) vs 時間（小時）</div>
+    <canvas id="decay-chart"></canvas>
+  </div>
+
+  <div class="result-panel" style="padding:1rem">
+    <div class="result-grid">
+      <div class="result-cell">
+        <div class="rc-label">總續航時間</div>
+        <div class="rc-val violet" id="ch-total">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="rc-label">警告時間點</div>
+        <div class="rc-val amber" id="ch-warn-t">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="rc-label">危急時間點</div>
+        <div class="rc-val red" id="ch-crit-t">—</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /tab-chart -->
+
+<script>
+// ── UTILS ──
+function g(id){ return document.getElementById(id); }
+function v(id){ return parseFloat(g(id).value) || 0; }
+function syncN(id, val){ g(id).value = val; }
+function syncS(id, val){ g(id).value = val; }
+function fmt(n, d=2){ return isNaN(n)||!isFinite(n) ? '—' : n.toFixed(d); }
+function fmtTime(h){ if(!isFinite(h)||h<=0) return { str:'—', sub:'無效輸入' }; const hh=Math.floor(h), mm=Math.round((h-hh)*60); return { str: h.toFixed(2), sub: hh+'h '+mm+'min' }; }
+
+// ── TABS ──
+function switchTab(id, el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  g('tab-'+id).classList.add('active');
+  el.classList.add('active');
+  const names = {general:'一般模式', radio:'無線電模式', bank:'電池組配置', chart:'電量曲線'};
+  g('mode-badge').textContent = names[id]||'';
+  if(id==='chart') drawChart();
+}
+
+// ── BATTERY PRESETS ──
+const PRESETS = {
+  agm:  { v:12, ah:100, dod:50,  invEff:90, psuEff:85 },
+  lfp:  { v:12.8, ah:100, dod:80, invEff:95, psuEff:90 },
+  li:   { v:11.1, ah:20, dod:80, invEff:92, psuEff:88 },
+  car:  { v:12, ah:60,  dod:30,  invEff:85, psuEff:80 },
+  custom: null
+};
+
+function applyBattType(type, btn){
+  document.querySelectorAll('#batt-pills .pill').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  const p = PRESETS[type];
+  if(!p) return;
+  g('batt-v').value = p.v;
+  g('batt-ah').value = p.ah;
+  syncN('dod', p.dod); syncS('dod-s', p.dod);
+  syncN('inv-eff', p.invEff); syncS('inv-eff-s', p.invEff);
+  syncN('psu-eff', p.psuEff); syncS('psu-eff-s', p.psuEff);
+  // mirror to radio tab
+  g('r-volt').value = p.v;
+  calc(); calcRadio();
+}
+
+// ── RATIO CLAMP (general) ──
+function clampRatio(changed){
+  let sb = v('sb-ratio'), us = v('use-ratio');
+  const warn = g('ratio-warn');
+  warn.style.display = (sb+us > 100) ? 'block' : 'none';
+  syncS('sb-ratio-s', sb);
+  syncS('use-ratio-s', us);
+  g('sb-ratio-lbl') && (g('sb-ratio-lbl').textContent = sb+'%');
+  g('use-ratio-lbl') && (g('use-ratio-lbl').textContent = us+'%');
+}
+
+// ── MAIN CALC ──
+function calc(){
+  const V    = v('batt-v');
+  const Ah   = v('batt-ah');
+  const DOD  = v('dod') / 100;
+  const ηInv = v('inv-eff') / 100;
+  const ηPSU = v('psu-eff') / 100;
+  const invSelf = v('inv-self');
+  const psuSelf = v('psu-self');
+  const Vout = v('out-v');
+  const Vout2= v('out-v2');
+  const Isb  = v('sb-i');
+  const Iuse = v('use-i');
+  const ratioSB  = v('sb-ratio') / 100;
+  const ratioUSE = v('use-ratio') / 100;
+
+  const Psb  = Isb  * Vout;
+  const Puse = Iuse * Vout2;
+  const avgP = Psb * ratioSB + Puse * ratioUSE;
+  const avgI = avgP / ((Vout+Vout2)/2 || 1);
+
+  const usableWh = V * Ah * DOD;
+  const totalWh  = V * Ah;
+
+  const loadOnBatt = (avgP / ηPSU) / ηInv;
+  const selfTotal  = invSelf + psuSelf;
+  const totalConsume = loadOnBatt + selfTotal;
+  const lossW = totalConsume - avgP;
+
+  const hours = totalConsume > 0 ? usableWh / totalConsume : 0;
+  const {str, sub} = fmtTime(hours);
+
+  g('r-time').textContent = str;
+  g('r-hm').textContent = sub;
+  g('r-avg-i').textContent = fmt(avgI,3) + ' A';
+  g('r-avg-p').textContent = fmt(avgP,2) + ' W';
+  g('r-usable').textContent = fmt(usableWh,1) + ' Wh';
+  g('r-total-p').textContent = fmt(totalConsume,2) + ' W';
+  g('r-loss').textContent = fmt(lossW,2) + ' W';
+  g('r-total-wh').textContent = fmt(totalWh,1) + ' Wh';
+}
+
+// ── RADIO CALC ──
+function txWtoI(){
+  const Ptx = v('r-tx-w');
+  const eff  = v('r-pa-eff') / 100;
+  const volt = v('r-volt');
+  if(volt > 0 && eff > 0){
+    const I = Ptx / eff / volt;
+    g('r-tx-i').value = I.toFixed(2);
+  }
+  calcRadio();
+}
+
+function autoRadioRatio(changed){
+  // keep total = 100 by adjusting the OTHER two proportionally
+  const ids = ['r-sb-r','r-rx-r','r-tx-r'];
+  const vals = ids.map(i=>v(i));
+  const total = vals.reduce((a,b)=>a+b,0);
+  const warn = g('radio-ratio-warn');
+  warn.style.display = Math.abs(total-100)>1 ? 'block' : 'none';
+  // update labels
+  g('r-sb-r-lbl').textContent = vals[0]+'%';
+  g('r-rx-r-lbl').textContent = vals[1]+'%';
+  g('r-tx-r-lbl').textContent = vals[2]+'%';
+  syncS('r-sb-r-s', vals[0]);
+  syncS('r-rx-r-s', vals[1]);
+  syncS('r-tx-r-s', vals[2]);
+}
+
+function getRadioUsableWh(){
+  const V  = v('batt-v') || 12;
+  const Ah = v('batt-ah') || 100;
+  const DOD= v('dod') / 100 || 0.5;
+  return V * Ah * DOD;
+}
+
+function calcRadio(){
+  autoRadioRatio('');
+  const Isb = v('r-sb-i');
+  const Irx = v('r-rx-i');
+  const Itx = v('r-tx-i');
+  const rsb = v('r-sb-r') / 100;
+  const rrx = v('r-rx-r') / 100;
+  const rtx = v('r-tx-r') / 100;
+  const volt = v('r-volt') || v('batt-v') || 13.8;
+
+  const avgI = Isb*rsb + Irx*rrx + Itx*rtx;
+  const avgP = avgI * volt;
+  const usableWh = getRadioUsableWh();
+  const hours = avgP > 0 ? usableWh / avgP : 0;
+  const {str,sub} = fmtTime(hours);
+
+  g('rr-time').textContent = str;
+  g('rr-hm').textContent = sub;
+  g('rr-avg-i').textContent = fmt(avgI,3) + ' A';
+  g('rr-avg-p').textContent = fmt(avgP,2) + ' W';
+  g('rr-usable').textContent = fmt(usableWh,1) + ' Wh';
+
+  // SOC
+  const elapsed = v('rr-elapsed');
+  const future  = v('rr-future');
+  const totalWh  = getRadioUsableWh() / (v('dod')/100 || 1) * (v('dod')/100||1);
+  // soc = remaining / usable
+  const socNow = hours > 0 ? Math.max(0, Math.min(100, (1 - elapsed/hours)*100)) : 0;
+  const socFut = hours > 0 ? Math.max(0, Math.min(100, (1 - (elapsed+future)/hours)*100)) : 0;
+
+  function socColor(s){ return s>50?'var(--green)':s>20?'var(--amber)':'var(--red)'; }
+  g('soc-bar').style.width  = socNow+'%';
+  g('soc-bar').style.background  = socColor(socNow);
+  g('soc-bar2').style.width = socFut+'%';
+  g('soc-bar2').style.background = socColor(socFut);
+  g('soc-pct').textContent  = socNow.toFixed(1) + '% ｜剩餘 '+fmtTime(hours-elapsed).str+' hr';
+  g('soc-pct').style.color  = socColor(socNow);
+  g('soc-pct2').textContent = socFut.toFixed(1) + '%';
+  g('soc-pct2').style.color = socColor(socFut);
+  g('rr-future-lbl').textContent = future;
+}
+
+// ── BANK CALC ──
+function calcBank(){
+  const S = parseInt(g('bank-s').value)||1;
+  const P = parseInt(g('bank-p').value)||1;
+  const sv = v('bank-v');
+  const sah= v('bank-ah');
+  const dod= v('bank-dod')/100;
+  const load= v('bank-load');
+
+  const totalV  = sv * S;
+  const totalAh = sah * P;
+  const usableWh= totalV * totalAh * dod;
+  const sysI    = load / totalV;
+  const hours   = load > 0 ? usableWh / load : 0;
+
+  g('bank-info').textContent = S+'S'+P+'P · '+(S*P)+'顆';
+  g('bk-v').textContent   = fmt(totalV,1) + ' V';
+  g('bk-ah').textContent  = fmt(totalAh,1) + ' Ah';
+  g('bk-cnt').textContent = (S*P) + ' 顆';
+  g('bk-wh').textContent  = fmt(usableWh,1) + ' Wh';
+  g('bk-sys-i').textContent= fmt(sysI,2) + ' A';
+  g('bk-time').textContent= fmt(hours,2) + ' hr';
+}
+
+// ── DECAY CHART ──
+let chartCtx = null;
+
+function drawChart(){
+  const V   = v('ch-v')||12;
+  const Ah  = v('ch-ah')||100;
+  const DOD = v('ch-dod')/100||0.5;
+  const P   = v('ch-p')||20;
+  const warnPct = v('ch-warn')||30;
+  const critPct = v('ch-crit')||10;
+
+  const usableWh = V * Ah * DOD;
+  const totalHrs = P > 0 ? usableWh / P : 0;
+
+  const warnT = totalHrs * (1 - warnPct/100);
+  const critT = totalHrs * (1 - critPct/100);
+
+  g('ch-total').textContent  = fmt(totalHrs,2)+' hr';
+  g('ch-warn-t').textContent = fmt(warnT,2)+' hr';
+  g('ch-crit-t').textContent = fmt(critT,2)+' hr';
+
+  const canvas = g('decay-chart');
+  const ctx = canvas.getContext('2d');
+
+  const W = canvas.offsetWidth * (window.devicePixelRatio||1);
+  const H = 180 * (window.devicePixelRatio||1);
+  canvas.width = W; canvas.height = H;
+  const dpr = window.devicePixelRatio||1;
+  const cw = canvas.offsetWidth, ch = 180;
+
+  ctx.clearRect(0,0,W,H);
+
+  const pad = { top:16*dpr, right:20*dpr, bottom:32*dpr, left:44*dpr };
+  const pw = W - pad.left - pad.right;
+  const ph = H - pad.top - pad.bottom;
+
+  // grid
+  ctx.strokeStyle = '#2a3655';
+  ctx.lineWidth = 1;
+  for(let i=0;i<=4;i++){
+    const y = pad.top + ph*(1-i/4);
+    ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(W-pad.right,y); ctx.stroke();
+    ctx.fillStyle='#445577'; ctx.font=`${10*dpr}px JetBrains Mono,monospace`;
+    ctx.fillText((i*25)+'%', 2, y+4*dpr);
+  }
+
+  const steps = 120;
+  function socAt(t){ return Math.max(0, (1 - t/totalHrs)*100); }
+  function xOf(t){ return pad.left + (t/totalHrs)*pw; }
+  function yOf(s){ return pad.top + ph*(1-s/100); }
+
+  // warn zone fill
+  if(warnT < totalHrs){
+    ctx.fillStyle = 'rgba(251,191,36,0.07)';
+    ctx.fillRect(xOf(warnT), pad.top, xOf(critT>warnT?critT:totalHrs)-xOf(warnT), ph);
+  }
+  if(critT < totalHrs){
+    ctx.fillStyle = 'rgba(248,113,113,0.1)';
+    ctx.fillRect(xOf(critT), pad.top, W-pad.right-xOf(critT), ph);
+  }
+
+  // warn line
+  if(warnT>0&&warnT<totalHrs){
+    ctx.strokeStyle='rgba(251,191,36,0.6)'; ctx.lineWidth=1*dpr; ctx.setLineDash([4*dpr,4*dpr]);
+    ctx.beginPath(); ctx.moveTo(xOf(warnT),pad.top); ctx.lineTo(xOf(warnT),pad.top+ph); ctx.stroke();
+  }
+  if(critT>0&&critT<totalHrs){
+    ctx.strokeStyle='rgba(248,113,113,0.6)'; ctx.lineWidth=1*dpr; ctx.setLineDash([4*dpr,4*dpr]);
+    ctx.beginPath(); ctx.moveTo(xOf(critT),pad.top); ctx.lineTo(xOf(critT),pad.top+ph); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // main line
+  ctx.beginPath();
+  for(let i=0;i<=steps;i++){
+    const t = (i/steps)*totalHrs;
+    const s = socAt(t);
+    const x = xOf(t), y = yOf(s);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=2.5*dpr; ctx.stroke();
+
+  // gradient fill
+  const grad = ctx.createLinearGradient(0,pad.top,0,pad.top+ph);
+  grad.addColorStop(0,'rgba(56,189,248,0.25)');
+  grad.addColorStop(1,'rgba(56,189,248,0)');
+  ctx.beginPath();
+  for(let i=0;i<=steps;i++){
+    const t=(i/steps)*totalHrs, s=socAt(t);
+    if(i===0) ctx.moveTo(xOf(t),yOf(s)); else ctx.lineTo(xOf(t),yOf(s));
+  }
+  ctx.lineTo(W-pad.right,pad.top+ph); ctx.lineTo(pad.left,pad.top+ph);
+  ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+
+  // x labels
+  ctx.fillStyle='#445577'; ctx.font=`${10*dpr}px JetBrains Mono,monospace`;
+  const ticks = Math.min(6, Math.ceil(totalHrs));
+  for(let i=0;i<=ticks;i++){
+    const t=(i/ticks)*totalHrs;
+    const x=xOf(t);
+    ctx.fillText(t.toFixed(1)+'h', x-12*dpr, H-8*dpr);
+  }
+}
+
+// init
+calc();
+calcRadio();
+calcBank();
+setTimeout(drawChart, 100);
+window.addEventListener('resize', ()=>{ if(g('tab-chart').classList.contains('active')) drawChart(); });
+</script>
+</body>
+</html>
